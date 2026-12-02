@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AERIS Zenith: rocket design and flight simulator</title>
+<meta name="theme-color" content="#501f7c">
+<link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png">
+<link rel="apple-touch-icon" href="img/favicon-256.png">
+<link rel="preload" href="fonts/orbitron-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#results">Skip to results</a>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <span class="logo"><img class="brand-mark" src="img/aeris-mark-orbit.png" alt="A.E.R.I.S logo" width="324" height="499"></span>
+      <div>
+        <h1><span class="eyebrow">A.E.R.I.S</span><span class="name">Zenith</span></h1>
+        <p>Design a model rocket, check its stability, predict the flight.</p>
+      </div>
+    </div>
+    <span class="top-r"><a class="jump" href="#controls">Settings</a><span class="badge" title="Version of this tool">v0.1 prototype</span></span>
+  </div>
+</header>
+
+<details class="status" id="status">
+  <summary><strong>Not yet checked against real flights.</strong> Read this before you trust a number.</summary>
+  <div class="status-body">
+    <p>The physics core passes its automated tests (atmosphere, thrust integration, the rocket equation in a vacuum, Barrowman stability against a hand calculation). It has <strong>not</strong> yet been compared with OpenRocket or with measured launches, so the v1 accuracy targets are still open.</p>
+    <ul>
+      <li>Built-in motor curves are approximate. Import the exact <code>.eng</code> file from ThrustCurve.org for real predictions.</li>
+      <li>The drag coefficient is an estimate. Fly the rocket, load the log below, and use "Calibrate drag" to correct it.</li>
+      <li>The flight model is a 2-D point mass with simplified weathercocking. It ignores pitch dynamics, gusts and Mach effects, so treat results above Mach 0.5 with caution.</li>
+      <li>Rules of thumb in the checks are not safety guarantees. Follow your club's safety code.</li>
+    </ul>
+  </div>
+</details>
+
+<main class="layout">
+  <aside class="controls" id="controls" aria-label="Rocket and launch settings">
+    <noscript>This tool needs JavaScript.</noscript>
+  </aside>
+
+  <div class="results" id="results" tabindex="-1">
+    <section aria-label="Summary">
+      <div class="errors" id="errors" role="alert" hidden></div>
+      <div class="tiles" id="tiles"></div>
+      <ul class="checks" id="checks"></ul>
+    </section>
+
+    <section class="panel">
+      <header class="panel-h"><h2>Side view</h2><p id="stabNote"></p></header>
+      <svg id="diagram" class="diagram" role="img" aria-label="Side view of the rocket with centre of gravity and centre of pressure"></svg>
+    </section>
+
+    <section class="panel viewer" id="viewer3d">
+      <header class="panel-h"><h2>3D model</h2><p>Drag to rotate, scroll or pinch to zoom. Hover or click any part for its numbers; double-click to reset.</p></header>
+      <div class="v3-stage" id="v3Stage">
+        <canvas id="v3Canvas" role="img" aria-label="3D model of the rocket"></canvas>
+        <p class="v3-tip" hidden></p>
+        <div class="v3-zoom"><button type="button" id="v3In" aria-label="Zoom in">+</button><button type="button" id="v3Out" aria-label="Zoom out">&minus;</button><button type="button" id="v3Reset" aria-label="Reset view" title="Reset view">&#8634;</button></div>
+        <div class="v3-info" id="v3Info" hidden></div>
+        <p class="v3-fallback" hidden></p>
+      </div>
+      <div class="v3-bar" id="v3Bar">
+        <span class="v3-group" role="group" aria-label="Camera">
+          <button type="button" class="chip" data-v3view="iso">Angled</button>
+          <button type="button" class="chip" data-v3view="side">Side</button>
+          <button type="button" class="chip" data-v3view="nose">Nose-on</button>
+        </span>
+        <span class="v3-group" role="group" aria-label="Display">
+          <button type="button" class="chip" id="v3Cut" aria-pressed="false">Cutaway</button>
+          <button type="button" class="chip" id="v3Spin" aria-pressed="false">Auto-rotate</button>
+          <button type="button" class="chip" id="v3Wire" aria-pressed="false">Wireframe</button>
+          <label class="v3-slide">Explode <input type="range" id="v3Exp" min="0" max="100" value="0" aria-label="Explode the parts apart"></label>
+        </span>
+        <span class="v3-key"><i class="sw cp"></i>CP <i class="sw cg"></i>CG <i class="sw av"></i>Avionics <i class="sw ch"></i>Parachute <small>(cutaway)</small></span>
+      </div>
+    </section>
+
+    <div class="chips" id="viewChips" role="group" aria-label="Plot range">
+      <span class="hint">Time plots show</span>
+      <button type="button" class="chip" data-view="ascent" aria-pressed="true">Launch to just past apogee</button>
+      <button type="button" class="chip" data-view="full" aria-pressed="false">Full flight</button>
+    </div>
+    <section class="charts" aria-label="Flight plots">
+      <figure class="panel"><figcaption>Altitude</figcaption><canvas class="chart" id="ch-alt" role="img" aria-label="Altitude against time"></canvas></figure>
+      <figure class="panel"><figcaption>Speed</figcaption><canvas class="chart" id="ch-speed" role="img" aria-label="Speed against time"></canvas></figure>
+      <figure class="panel"><figcaption>Acceleration felt by the rocket</figcaption><canvas class="chart" id="ch-acc" role="img" aria-label="Acceleration against time"></canvas></figure>
+      <figure class="panel"><figcaption>Flight path (side view)</figcaption><canvas class="chart" id="ch-path" role="img" aria-label="Altitude against downrange distance"></canvas></figure>
+    </section>
+
+    <section class="panel" id="motors">
+      <header class="panel-h"><h2>Motor selector</h2><p>Every motor that fits the mount, flown in your rocket with the best available delay.</p></header>
+      <div class="row-inputs">
+        <label class="f"><span>Target apogee</span><span class="in"><input type="number" id="target" data-path="targetAlt" min="10" step="10"><i>m</i></span></label>
+        <label class="f"><span>Motor mount inner diameter</span><span class="in"><input type="number" id="mount" data-path="mount" min="10" step="1"><i>mm</i></span></label>
+      </div>
+      <div class="table-wrap"><table id="motorTable"></table></div>
+    </section>
+
+    <section class="panel" id="logpanel">
+      <header class="panel-h"><h2>Compare with a real flight</h2><p>Load a CSV from your flight computer. The tool lines it up with the prediction and reports the error.</p></header>
+      <div class="row-inputs">
+        <label class="f"><span>Log file (.csv)</span><input type="file" id="logFile" accept=".csv,.txt,text/csv,text/plain"></label>
+        <label class="f"><span>Time unit if not in header</span><select id="logTime"><option value="s">seconds</option><option value="ms">milliseconds</option></select></label>
+        <label class="f"><span>Altitude unit if not in header</span><select id="logAlt"><option value="m">metres</option><option value="ft">feet</option></select></label>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="demoLog" class="ghost">Load a synthetic demo log</button>
+        <button type="button" id="clearLog" class="ghost">Clear log</button>
+      </div>
+      <p class="hint">Columns: <code>time_s</code> (or <code>t_ms</code>) and <code>altitude_m</code> (or <code>alt_ft</code>, or <code>pressure_pa</code>). The demo log is simulated with noise, not a real flight.</p>
+      <div id="logResult" class="result-box" aria-live="polite"></div>
+    </section>
+
+    <section class="panel" id="avionics">
+      <header class="panel-h"><h2>Flight computer test</h2><p>Replays a simulated barometer through the same apogee-detection logic the nose-cone computer should run.</p></header>
+      <div class="row-inputs" id="detInputs"></div>
+      <div class="btn-row">
+        <button type="button" id="reroll" class="ghost">New noise sample</button>
+        <button type="button" id="flyDetected">Fly with the detected deployment time</button>
+      </div>
+      <div id="detResult" class="result-box" aria-live="polite"></div>
+      <figure class="plain"><canvas class="chart short" id="ch-baro" role="img" aria-label="Barometer samples near apogee"></canvas></figure>
+    </section>
+
+    <section class="panel" id="sheet">
+      <header class="panel-h"><h2>Build sheet and saving</h2><p>Copy the build sheet for your notes, or copy the design as text to save it and share it with your team.</p></header>
+      <div class="btn-row">
+        <button type="button" id="copySheet">Copy build sheet</button>
+        <button type="button" id="copyDesign">Copy design as JSON</button>
+        <button type="button" id="copyCsv" class="ghost">Copy flight data as CSV</button>
+        <button type="button" id="dlDesign" class="ghost" hidden>Download design</button>
+      </div>
+      <textarea id="io" rows="9" spellcheck="false" aria-label="Build sheet, design JSON, or flight data"></textarea>
+      <div class="btn-row">
+        <button type="button" id="loadDesign" class="ghost">Load design from the box above</button>
+        <button type="button" id="resetAll" class="ghost">Reset to the example rocket</button>
+      </div>
+      <p class="hint" id="ioMsg" aria-live="polite"></p>
+    </section>
+  </div>
+</main>
+
+<div class="foot-band"><footer class="foot">
+  <img class="foot-seal" src="img/aeris-seal.png" alt="A.E.R.I.S, Aerospace Exploration and Rocketry Innovation Society seal" width="503" height="582">
+  <p><strong>AERIS Zenith</strong> is open source and built by A.E.R.I.S, the Aerospace Exploration and Rocketry Innovation Society. Source, tests and roadmap live in the project repository. 3D by three.js (MIT). Fonts: Orbitron, Exo 2, IBM Plex Mono (SIL OFL).</p>
+</footer></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
