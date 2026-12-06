@@ -257,3 +257,11 @@ td .pill { display: inline-block; font: 600 11px var(--font-mono); padding: 1px 
 .foot-band { background: linear-gradient(105deg, #ffffff 0%, #f6effd 55%, #e7d8f8 100%); border-top: 3px solid var(--brand); color: #4d3a66; margin-top: 24px; }
 .foot-band .foot { padding-top: 18px; color: #4d3a66; }
 .foot-band a { color: #501f7c; }
+
+/* light / dark switch */
+.themebtn { display: inline-flex; align-items: center; gap: 6px; font: 600 13px var(--font-body); color: var(--top-ink); background: var(--top-chip-bg); border: 1px solid var(--top-chip-bd); padding: 4px 12px; border-radius: 99px; cursor: pointer; }
+.themebtn:hover { background: rgba(119,46,183,0.18); }
+.themebtn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.themebtn .ic-sun { display: none; }
+.themebtn[aria-pressed="true"] .ic-sun { display: block; } .themebtn[aria-pressed="true"] .ic-moon { display: none; }
+.top-r { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
