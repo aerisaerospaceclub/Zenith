@@ -5,6 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AERIS Zenith: rocket design and flight simulator</title>
 <meta name="theme-color" content="#501f7c">
+<script>
+/* If a file fails to load (usually a folder missing from the repository), say which one on the page. */
+(function () {
+  var bad = [];
+  window.addEventListener('error', function (e) {
+    var t = e.target; if (t && (t.src || t.href)) { bad.push((t.src || t.href).replace(location.origin, '')); show(); }
+  }, true);
+  function show() {
+    function go() {
+      if (!document.body || document.getElementById('loadErr')) return;
+      var d = document.createElement('div'); d.id = 'loadErr'; d.setAttribute('role', 'alert');
+      d.style.cssText = 'margin:12px 20px;padding:12px 16px;border:1px solid #ff6f5f;border-left:6px solid #ff6f5f;border-radius:8px;background:#fff1ef;color:#5a0f06;font:14px/1.5 system-ui,sans-serif';
+      d.innerHTML = '<b>Some files did not load.</b> Check that these exist in the repository, in the folders shown: <code></code>';
+      d.querySelector('code').textContent = bad.join(', ');
+      document.body.insertBefore(d, document.body.firstChild);
+    }
+    if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+  }
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      var t = document.getElementById('tiles');
+      if (t && !t.children.length) { bad.push('(the app did not start: js/ folder files are missing or out of date)'); show(); }
+    }, 2500);
+  });
+})();
+</script>
+<script>try{var t=localStorage.getItem("aeris-zenith-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png">
 <link rel="apple-touch-icon" href="img/favicon-256.png">
 <link rel="preload" href="fonts/orbitron-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -22,7 +49,10 @@
         <p>Design a model rocket, check its stability, predict the flight.</p>
       </div>
     </div>
-    <span class="top-r"><a class="jump" href="#controls">Settings</a><span class="badge" title="Version of this tool">v0.1 prototype</span></span>
+    <span class="top-r"><a class="jump" href="#controls">Settings</a><button type="button" class="themebtn" id="themeBtn" aria-pressed="false" title="Switch between light and dark">
+      <svg class="ic-moon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+      <svg class="ic-sun" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></g></svg>
+      <span id="themeLbl">Dark</span></button><span class="badge" title="Version of this tool">v0.1 prototype</span></span>
   </div>
 </header>
 
