@@ -616,7 +616,21 @@ function wireEvents() {
     } catch (err) { logRaw = null; $('#logResult').innerHTML = `<p class="hint" style="color:var(--bad)">${esc(err.message)}</p>`; }
   });
 
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawAll);
+  // light / dark switch: starts from the system setting, remembers the choice when storage is available
+  const themeNow = () => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const paintTheme = () => {
+    const dark = themeNow() === 'dark';
+    const b = $('#themeBtn'); b.setAttribute('aria-pressed', String(dark)); $('#themeLbl').textContent = dark ? 'Light' : 'Dark';
+    b.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  };
+  $('#themeBtn').addEventListener('click', () => {
+    const next = themeNow() === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('aeris-zenith-theme', next); } catch (e) { /* storage blocked: choice lasts for this visit */ }
+    paintTheme();
+  });
+  paintTheme();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { paintTheme(); redrawAll(); });
   new MutationObserver(redrawAll).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   if (window.self === window.top) $('#dlDesign').hidden = false; // downloads only work outside an embedding frame
 }
