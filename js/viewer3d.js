@@ -234,7 +234,8 @@ export function initViewer(container, THREE_) {
     renderer.localClippingEnabled = true;
     renderer.outputEncoding = T.sRGBEncoding;
   } catch (e) {
-    if (fallback) { fallback.hidden = false; fallback.textContent = '3D view needs WebGL, which is not available here. The side view above still works.'; }
+    const lib = !T || !T.OrbitControls;
+    if (fallback) { fallback.hidden = false; fallback.textContent = lib ? '3D view could not start: the 3D library files (vendor/three.min.js and vendor/OrbitControls.js) did not load. Check that the vendor folder is in the repository. The side view above still works.' : '3D view needs WebGL, which is not available here. The side view above still works.'; }
     canvas.hidden = true; el.classList.add('no-gl');
     return { ok: false, update() {}, setCutaway() {}, setSpin() {}, view() {}, setExplode() {}, setWire() {}, zoom() {}, onSelect() {}, select() {} };
   }
